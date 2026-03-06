@@ -1,0 +1,950 @@
+<!-- html/index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Поиск заказов</title>
+    <style>
+        /* Стили без изменений - оставляем как есть */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 1200px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .search-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+
+        #orderId {
+            width: 100%;
+            padding: 18px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        #orderId:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        #orderId::placeholder {
+            color: #999;
+            font-style: italic;
+        }
+
+        #searchBtn {
+            padding: 18px 35px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #searchBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        #searchBtn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        #searchBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, #a0a0a0 0%, #808080 100%);
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+            margin-top: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .order-card {
+            background: #f8f9fa;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .order-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .order-id {
+            font-size: 1.2em;
+            font-weight: 600;
+            word-break: break-all;
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 30px;
+        }
+
+        .order-status {
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .order-body {
+            padding: 30px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .info-section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f0f0f0;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title span {
+            font-size: 1.2em;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 8px 0;
+            border-bottom: 1px dashed #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .info-label {
+            color: #666;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .info-value {
+            color: #333;
+            font-weight: 600;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-top: 15px;
+        }
+
+        .items-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .items-table td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333;
+        }
+
+        .items-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .items-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .total-row {
+            background: #f0f0f0;
+            font-weight: 700;
+        }
+
+        .total-row td {
+            color: #333;
+            font-size: 16px;
+        }
+
+        .error-box {
+            background: #fff5f5;
+            border: 2px solid #feb2b2;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .error-title {
+            color: #c53030;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .examples {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            border-radius: 12px;
+            border: 1px solid #d0d7e5;
+        }
+
+        .examples-title {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .example-item {
+            display: inline-block;
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 0 5px 5px 0;
+            font-family: monospace;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #667eea;
+            color: #667eea;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .example-item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .example-item.placeholder {
+            border: 1px dashed #999;
+            color: #999;
+            cursor: default;
+            background: #f0f0f0;
+        }
+
+        .example-item.placeholder:hover {
+            background: #f0f0f0;
+            color: #999;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+            border: 1px dashed #667eea;
+            font-family: monospace;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge.success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .badge.warning {
+            background: #feebc8;
+            color: #744210;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .search-section {
+                flex-direction: column;
+            }
+            
+            .search-input-wrapper {
+                min-width: auto;
+            }
+            
+            .order-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .order-id {
+                font-size: 1em;
+                word-break: break-all;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .items-table {
+                font-size: 13px;
+            }
+            
+            .items-table th,
+            .items-table td {
+                padding: 8px 5px;
+            }
+            
+            .items-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <span>🔍</span>
+            Поиск заказов
+        </h1>
+        <div class="subtitle">
+            Введите номер заказа для получения подробной информации
+        </div>
+        
+        <div class="search-section">
+            <div class="search-input-wrapper">
+                <input type="text" 
+                       id="orderId" 
+                       placeholder="Например: order-1772202364958196949-122"
+                       autocomplete="off"
+                       autofocus>
+            </div>
+            <button id="searchBtn">
+                <span>Найти заказ</span>
+                <span>🔍</span>
+            </button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Поиск информации о заказе...</p>
+        </div>
+        
+        <div id="resultContainer" class="result-container"></div>
+        
+        <div class="examples">
+            <div class="examples-title">
+                <span>📋</span>
+                Последние заказы из базы:
+            </div>
+            <div id="exampleList"></div>
+            <div class="stats" id="stats">
+                Проверка подключения к сервису...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация API (через Nginx прокси)
+        const API = {
+            getOrder: (id) => `/api/order/${encodeURIComponent(id)}`,
+            stats: '/api/stats',
+            health: '/api/health'
+        };
+
+        // Элементы DOM
+        const orderIdInput = document.getElementById('orderId');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const resultContainer = document.getElementById('resultContainer');
+        const exampleList = document.getElementById('exampleList');
+        const statsDiv = document.getElementById('stats');
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+        });
+
+        // Отображение примеров (с защитой от пустого массива)
+        function renderExamples(orders) {
+            exampleList.innerHTML = '';
+            
+            if (!orders || orders.length === 0) {
+                // Показываем заглушку, если нет заказов
+                const span = document.createElement('span');
+                span.className = 'example-item placeholder';
+                span.textContent = '⏳ Заказы скоро появятся...';
+                span.title = 'Нет доступных заказов';
+                span.onclick = null; // Убираем обработчик клика
+                exampleList.appendChild(span);
+                return;
+            }
+            
+            orders.forEach(orderId => {
+                const span = document.createElement('span');
+                span.className = 'example-item';
+                span.textContent = orderId;
+                span.title = 'Нажмите для поиска';
+                span.onclick = () => {
+                    orderIdInput.value = orderId;
+                    searchOrder();
+                };
+                exampleList.appendChild(span);
+            });
+        }
+
+        // Проверка здоровья API
+        async function checkHealth() {
+            try {
+                const response = await fetch(API.health);
+                if (response.ok) {
+                    const data = await response.json();
+                    statsDiv.innerHTML = `
+                        ✅ Сервис заказов работает 
+                        <span class="badge success">online</span>
+                        <br>
+                        <small>${new Date().toLocaleString()}</small>
+                    `;
+                    // Получаем статистику
+                    await fetchStats();
+                } else {
+                    throw new Error('Health check failed');
+                }
+            } catch (error) {
+                statsDiv.innerHTML = `
+                    ❌ Сервис заказов недоступен
+                    <span class="badge warning">offline</span>
+                    <br>
+                    <small>Проверьте подключение к Nginx</small>
+                `;
+                console.error('Health check error:', error);
+                // Показываем заглушку в примерах
+                renderExamples([]);
+            }
+        }
+
+        // Получение статистики и обновление примеров
+        async function fetchStats() {
+            try {
+                const response = await fetch(API.stats);
+                if (response.ok) {
+                    const text = await response.text();
+                    statsDiv.innerHTML = `
+                        📊 ${text}
+                        <br>
+                        <small>Обновлено: ${new Date().toLocaleTimeString()}</small>
+                    `;
+                    
+                    // Пытаемся извлечь ID заказов из статистики
+                    const matches = text.match(/order-\d+-\d+/g);
+                    if (matches && matches.length > 0) {
+                        // Берем первые 5 уникальных ID
+                        const uniqueOrders = [...new Set(matches)].slice(0, 5);
+                        renderExamples(uniqueOrders);
+                    } else {
+                        // Если нет ID в статистике, показываем заглушку
+                        renderExamples([]);
+                    }
+                } else {
+                    renderExamples([]);
+                }
+            } catch (error) {
+                console.log('Stats not available:', error);
+                renderExamples([]);
+            }
+        }
+
+        // Форматирование даты
+        function formatDate(dateString) {
+            if (!dateString) return 'Не указана';
+            try {
+                const date = new Date(dateString);
+                if (isNaN(date.getTime())) return dateString;
+                
+                return date.toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        // Форматирование валюты
+        function formatCurrency(amount) {
+            if (amount === null || amount === undefined) return '—';
+            return new Intl.NumberFormat('ru-RU', {
+                style: 'currency',
+                currency: 'RUB',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        // Поиск заказа
+        async function searchOrder() {
+            const orderId = orderIdInput.value.trim();
+            
+            if (!orderId) {
+                showError('Пожалуйста, введите номер заказа');
+                orderIdInput.focus();
+                return;
+            }
+
+            searchBtn.disabled = true;
+            loading.style.display = 'block';
+            resultContainer.style.display = 'none';
+            resultContainer.innerHTML = '';
+
+            try {
+                const response = await fetch(API.getOrder(orderId));
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showError(`Заказ "${orderId}" не найден в базе данных`);
+                    } else if (response.status >= 500) {
+                        showError(`Ошибка сервера (${response.status}). Попробуйте позже.`);
+                    } else {
+                        showError(`Ошибка: ${response.status} ${response.statusText}`);
+                    }
+                    return;
+                }
+                
+                const orderData = await response.json();
+                console.log('✅ Получены данные от сервера:', orderData);
+                
+                // Проверяем наличие обязательных полей
+                if (!orderData || !orderData.order_uid) {
+                    console.error('❌ Некорректные данные:', orderData);
+                    showError('Сервер вернул некорректные данные');
+                    return;
+                }
+                
+                displayOrder(orderData);
+                await fetchStats(); // Обновляем статистику
+                
+            } catch (error) {
+                console.error('❌ Ошибка запроса:', error);
+                showError('Ошибка при подключении к серверу. Проверьте соединение.');
+            } finally {
+                searchBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        // Отображение заказа
+        function displayOrder(order) {
+            // Рассчитываем итоги
+            const subtotal = order.items?.reduce((sum, item) => sum + (item.total_price || 0), 0) || 0;
+            const deliveryCost = order.payment?.delivery_cost || 0;
+            const total = order.payment?.amount || (subtotal + deliveryCost);
+
+            // Формируем таблицу товаров
+            let itemsTable = '';
+            if (order.items && order.items.length > 0) {
+                itemsTable = `
+                    <div style="margin-top: 30px;">
+                        <div class="section-title">
+                            <span>🛒</span>
+                            Товары в заказе (${order.items.length})
+                        </div>
+                        <table class="items-table">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th>Бренд</th>
+                                    <th>Артикул</th>
+                                    <th>Цена</th>
+                                    <th>Скидка</th>
+                                    <th>Итого</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${order.items.map(item => `
+                                    <tr>
+                                        <td><strong>${item.name || '—'}</strong></td>
+                                        <td>${item.brand || '—'}</td>
+                                        <td>${item.nm_id || '—'}</td>
+                                        <td>${formatCurrency(item.price)}</td>
+                                        <td>${item.sale || 0}%</td>
+                                        <td><strong>${formatCurrency(item.total_price)}</strong></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            const html = `
+                <div class="order-card">
+                    <div class="order-header">
+                        <div class="order-id">
+                            <span>📦</span>
+                            ${order.order_uid}
+                        </div>
+                        <div class="order-status">
+                            ${new Date(order.date_created) > new Date(Date.now() - 86400000) ? '🆕 Новый' : '✅ Активен'}
+                        </div>
+                    </div>
+                    
+                    <div class="order-body">
+                        <div class="info-grid">
+                            <!-- Информация о заказе -->
+                            <div class="info-section">
+                                <div class="section-title">
+                                    <span>📋</span>
+                                    Информация о заказе
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🆔 ID заказа:</span>
+                                    <span class="info-value">${order.order_uid}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📦 Трек-номер:</span>
+                                    <span class="info-value">${order.track_number || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📅 Дата создания:</span>
+                                    <span class="info-value">${formatDate(order.date_created)}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🚚 Служба доставки:</span>
+                                    <span class="info-value">${order.delivery_service || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">👤 ID клиента:</span>
+                                    <span class="info-value">${order.customer_id || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🌍 Локаль:</span>
+                                    <span class="info-value">${order.locale || '—'}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Информация о получателе -->
+                            ${order.delivery ? `
+                            <div class="info-section">
+                                <div class="section-title">
+                                    <span>👤</span>
+                                    Получатель
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">👤 Имя:</span>
+                                    <span class="info-value">${order.delivery.name || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📞 Телефон:</span>
+                                    <span class="info-value">${order.delivery.phone || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">✉️ Email:</span>
+                                    <span class="info-value">${order.delivery.email || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🏠 Адрес:</span>
+                                    <span class="info-value">
+                                        ${order.delivery.city || ''}, ${order.delivery.address || ''}
+                                    </span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📮 Индекс:</span>
+                                    <span class="info-value">${order.delivery.zip || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📍 Регион:</span>
+                                    <span class="info-value">${order.delivery.region || '—'}</span>
+                                </div>
+                            </div>
+                            ` : ''}
+                            
+                            <!-- Информация об оплате -->
+                            ${order.payment ? `
+                            <div class="info-section">
+                                <div class="section-title">
+                                    <span>💳</span>
+                                    Оплата
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🏦 Провайдер:</span>
+                                    <span class="info-value">${order.payment.provider || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🏛️ Банк:</span>
+                                    <span class="info-value">${order.payment.bank || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">🔢 Транзакция:</span>
+                                    <span class="info-value">${order.payment.transaction || '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">💰 Сумма:</span>
+                                    <span class="info-value">${formatCurrency(order.payment.amount)}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">💱 Валюта:</span>
+                                    <span class="info-value">${order.payment.currency || 'RUB'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📅 Дата оплаты:</span>
+                                    <span class="info-value">${order.payment.payment_dt ? new Date(order.payment.payment_dt * 1000).toLocaleString() : '—'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">📦 Стоимость доставки:</span>
+                                    <span class="info-value">${formatCurrency(order.payment.delivery_cost)}</span>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                        
+                        <!-- Итоги -->
+                        <div class="info-section">
+                            <div class="section-title">
+                                <span>💰</span>
+                                Итоговая информация
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">📦 Товары:</span>
+                                <span class="info-value">${formatCurrency(subtotal)}</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">🚚 Доставка:</span>
+                                <span class="info-value">${formatCurrency(deliveryCost)}</span>
+                            </div>
+                            <div class="info-row" style="border-top: 2px solid #667eea; padding-top: 15px; margin-top: 10px;">
+                                <span class="info-label" style="font-size: 1.1em;">💵 Общая сумма:</span>
+                                <span class="info-value" style="font-size: 1.2em; color: #667eea; font-weight: 700;">
+                                    ${formatCurrency(total)}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Товары -->
+                        ${itemsTable}
+                    </div>
+                </div>
+            `;
+            
+            resultContainer.innerHTML = html;
+            resultContainer.style.display = 'block';
+            
+            // Скролл к результату
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Показать ошибку
+        function showError(message) {
+            const html = `
+                <div class="error-box">
+                    <div class="error-title">
+                        <span>❌</span>
+                        <span>Ошибка</span>
+                    </div>
+                    <p style="color: #4a5568; margin-bottom: 15px; font-size: 1.1em;">${message}</p>
+                    <p style="color: #718096; font-size: 14px; margin-bottom: 20px;">
+                        Попробуйте один из примеров выше или проверьте правильность номера заказа.
+                    </p>
+                    <button onclick="orderIdInput.focus()" style="
+                        padding: 10px 25px;
+                        background: #667eea;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        font-size: 14px;
+                        transition: all 0.3s;
+                    " onmouseover="this.style.background='#764ba2'" onmouseout="this.style.background='#667eea'">
+                        Попробовать снова
+                    </button>
+                </div>
+            `;
+            
+            resultContainer.innerHTML = html;
+            resultContainer.style.display = 'block';
+        }
+
+        // Обработчики событий
+        searchBtn.addEventListener('click', searchOrder);
+        
+        orderIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchOrder();
+            }
+        });
+
+        // Двойной клик для очистки поля
+        orderIdInput.addEventListener('dblclick', () => {
+            orderIdInput.value = '';
+            orderIdInput.focus();
+        });
+
+        // Периодическое обновление статистики (раз в 30 секунд)
+        setInterval(fetchStats, 30000);
+    </script>
+</body>
+</html>
